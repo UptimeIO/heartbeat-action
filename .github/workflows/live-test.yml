@@ -1,0 +1,26 @@
+name: live-test
+
+# Manual check against the real UptimeIO endpoint. Needs the HEARTBEAT_URL secret.
+on:
+  workflow_dispatch:
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./
+        with:
+          url: ${{ secrets.HEARTBEAT_URL }}
+          status: start
+          fail-on-error: true
+
+      - run: sleep 5
+
+      - uses: ./
+        if: always()
+        with:
+          url: ${{ secrets.HEARTBEAT_URL }}
+          status: ${{ job.status }}
+          fail-on-error: true
