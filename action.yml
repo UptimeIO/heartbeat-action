@@ -1,0 +1,35 @@
+name: UptimeIO Heartbeat
+description: Send start, success and failure heartbeat pings to UptimeIO from a GitHub Actions workflow.
+author: UptimeIO
+branding:
+  icon: activity
+  color: green
+
+inputs:
+  url:
+    description: Heartbeat URL from UptimeIO. Store it as a secret, the token in the URL is the credential.
+    required: true
+  status:
+    description: One of start, success, failure or cancelled. Accepts the job.status values directly.
+    required: false
+    default: success
+  exit-code:
+    description: Optional integer sent as exit_code on success and failure pings.
+    required: false
+    default: ''
+  fail-on-error:
+    description: Fail the step if the ping cannot be delivered. When false, a warning is logged instead.
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Send heartbeat
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/ping.sh"
+      env:
+        HB_URL: ${{ inputs.url }}
+        HB_STATUS: ${{ inputs.status }}
+        HB_EXIT_CODE: ${{ inputs.exit-code }}
+        HB_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}

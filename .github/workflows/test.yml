@@ -1,0 +1,78 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck ping.sh test/ping.test.sh
+
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash test/ping.test.sh
+        shell: bash
+
+  integration:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Start local server
+        shell: bash
+        run: |
+          LOG="$RUNNER_TEMP/requests.log"
+          : > "$LOG"
+          python test/server.py 8099 "$LOG" &
+          sleep 2
+          echo "REQUEST_LOG=$LOG" >> "$GITHUB_ENV"
+      - uses: ./
+        with:
+          url: http://127.0.0.1:8099/heartbeat/test-token
+          status: start
+          fail-on-error: 'true'
+      - uses: ./
+        with:
+          url: http://127.0.0.1:8099/heartbeat/test-token
+          status: success
+          exit-code: '0'
+          fail-on-error: 'true'
+      - uses: ./
+        with:
+          url: http://127.0.0.1:8099/heartbeat/test-token
+          status: failure
+          exit-code: '2'
+          fail-on-error: 'true'
+      - uses: ./
+        with:
+          url: http://127.0.0.1:8099/heartbeat/test-token
+          status: cancelled
+          fail-on-error: 'true'
+      - name: Assert requests
+        shell: bash
+        run: |
+          printf '%s\n' \
+            /heartbeat/test-token/start \
+            '/heartbeat/test-token?exit_code=0' \
+            '/heartbeat/test-token/fail?exit_code=2' > "$RUNNER_TEMP/expected.log"
+          cat "$REQUEST_LOG"
+          diff <(tr -d '\r' < "$REQUEST_LOG") <(tr -d '\r' < "$RUNNER_TEMP/expected.log")
