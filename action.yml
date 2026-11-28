@@ -1,5 +1,5 @@
 name: UptimeIO Heartbeat
-description: Send start, success and failure heartbeat pings to UptimeIO from a GitHub Actions workflow.
+description: Ping an UptimeIO heartbeat monitor. Alert when a scheduled workflow fails or stops running.
 author: UptimeIO
 branding:
   icon: activity
@@ -7,18 +7,18 @@ branding:
 
 inputs:
   url:
-    description: Heartbeat URL from UptimeIO. Store it as a secret, the token in the URL is the credential.
+    description: Heartbeat ping URL. Keep it in a secret.
     required: true
   status:
-    description: One of start, success, failure or cancelled. Accepts the job.status values directly.
+    description: start, success, failure or cancelled. Pass job.status here.
     required: false
     default: success
   exit-code:
-    description: Optional integer sent as exit_code on success and failure pings.
+    description: Exit code to send with success/failure pings.
     required: false
     default: ''
   fail-on-error:
-    description: Fail the step if the ping cannot be delivered. When false, a warning is logged instead.
+    description: Fail the step if the ping can't be delivered. Otherwise just warn.
     required: false
     default: 'false'
 
